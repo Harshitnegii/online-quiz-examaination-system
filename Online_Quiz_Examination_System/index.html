@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Quiz & Examination System</title>
+<style>
+:root{--navy:#132746;--blue:#315fe8;--bg:#f3f6fc;--ink:#1c2a40;--muted:#718096;--line:#e3e9f2;--green:#13865c;--red:#d94343}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#142746,#24528c);color:white;padding:23px max(18px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px}
+header h1{font-size:clamp(20px,3vw,27px);margin:0}header p{margin:5px 0 0;color:#d6e2f3;font-size:13px}
+main{max-width:1120px;margin:24px auto;padding:0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button:hover{filter:brightness(.95)}button.secondary{background:#e9eef8;color:#29415f}button.danger{background:#fff0f0;color:#b72e2e}button:disabled{opacity:.45;cursor:not-allowed}
+.tab.active{background:var(--navy);color:white}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 5px 20px #1b35540a;margin-bottom:17px}
+h2{font-size:18px;margin:0 0 15px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,select,textarea{width:100%;padding:11px;border:1px solid #d5deea;border-radius:8px;font:inherit;font-size:14px}textarea{min-height:65px;resize:vertical}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat{background:#f7f9fd;border:1px solid var(--line);border-radius:10px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:5px}
+.question{border:1px solid var(--line);border-radius:11px;padding:16px;margin:13px 0}.question h3{font-size:15px;margin:0 0 12px}.option{display:flex;gap:9px;align-items:flex-start;padding:9px;border:1px solid var(--line);border-radius:8px;margin:7px 0;cursor:pointer;font-size:14px}.option input{width:auto;margin-top:2px}.option:has(input:checked){border-color:var(--blue);background:#f3f6ff}
+.timer{font-weight:750;color:#b23b35;background:#fff2f0;padding:9px 12px;border-radius:8px}.hidden{display:none!important}.notice{font-size:13px;margin-top:10px;min-height:18px;color:var(--green)}.notice.error{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px;text-transform:uppercase}.scroll{overflow:auto}.tag{font-size:11px;border-radius:20px;background:#eaf1ff;color:#2455b5;padding:4px 8px}
+.result{font-size:30px;font-weight:800;color:var(--green)}footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div><h1>Online Quiz & Examination System</h1><p>Create quizzes • Attempt exams • Get instant results</p></div><span class="tag">Student / Admin Demo</span></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="dashboard">Dashboard</button><button class="tab secondary" data-tab="create">Create quiz</button><button class="tab secondary" data-tab="exam">Take exam</button><button class="tab secondary" data-tab="results">Results</button>
+</div>
+<section id="dashboard" class="view">
+<div class="stats"><div class="stat"><small>Available quizzes</small><strong id="quizCount">0</strong></div><div class="stat"><small>Total questions</small><strong id="questionCount">0</strong></div><div class="stat"><small>Attempts recorded</small><strong id="attemptCount">0</strong></div></div>
+<div class="panel"><h2>Welcome to the examination portal</h2><p class="muted">This prototype lets an administrator create multiple-choice quizzes and lets a student attempt them with a timer and automatic scoring.</p><div class="actions"><button onclick="showTab('exam')">Start an exam</button><button class="secondary" onclick="showTab('create')">Create a quiz</button></div></div>
+<div class="panel"><h2>Available quizzes</h2><div id="quizList"></div></div>
+</section>
+<section id="create" class="view hidden">
+<div class="panel"><h2>Create a new quiz</h2>
+<label>Quiz title</label><input id="quizTitle" placeholder="e.g. Data Structures Unit Test">
+<div class="grid"><div><label>Duration (minutes)</label><input id="duration" type="number" min="1" max="180" value="10"></div><div><label>Instructions</label><input id="instructions" value="Choose one correct answer for each question."></div></div>
+<div id="questionBuilder"></div>
+<div class="actions"><button class="secondary" id="addQuestion">+ Add question</button><button id="saveQuiz">Save quiz</button></div><div id="createMsg" class="notice"></div>
+</div></section>
+<section id="exam" class="view hidden">
+<div class="panel" id="examStart"><h2>Start your examination</h2><label>Select quiz</label><select id="examSelect"></select><label>Student name</label><input id="studentName" placeholder="Enter your name"><div class="actions"><button id="beginExam">Begin exam</button></div><p class="muted">The timer starts when you begin. Your answers are submitted automatically when time runs out.</p></div>
+<div class="panel hidden" id="examPaper"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 id="examTitle">Exam</h2><span class="timer" id="timer">00:00</span></div><p class="muted" id="examInstructions"></p><div id="examQuestions"></div><button id="submitExam">Submit examination</button><div class="notice" id="examMsg"></div></div>
+<div class="panel hidden" id="examResult"><h2>Examination submitted</h2><div class="result" id="scoreText"></div><p id="scoreDetail" class="muted"></p><button onclick="resetExam()">Back to exams</button></div>
+</section>
+<section id="results" class="view hidden"><div class="panel"><h2>Examination results</h2><div class="scroll"><table><thead><tr><th>Student</th><th>Quiz</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead><tbody id="resultRows"></tbody></table></div><p class="muted" id="noResults">No attempts yet.</p></div></section>
+<footer>Academic mini project • Online Quiz and Examination System • Frontend demonstration</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='onlineQuizSystem_v1';
+let state={quizzes:[],attempts:[]},builderCount=0,current=null,timerId=null,seconds=0;
+try{state=JSON.parse(localStorage.getItem(KEY))||state}catch(e){}
+function persist(){localStorage.setItem(KEY,JSON.stringify(state))}
+function showTab(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('.tab').forEach(b=>{let active=b.dataset.tab===id;b.classList.toggle('active',active);b.classList.toggle('secondary',!active)});if(id==='dashboard')renderDashboard();if(id==='exam')renderExamSelect();if(id==='results')renderResults()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function addBuilderQuestion(data={}){builderCount++;let n=builderCount;let div=document.createElement('div');div.className='question';div.dataset.q=n;div.innerHTML=`<h3>Question ${document.querySelectorAll('#questionBuilder .question').length+1}</h3><label>Question text</label><textarea class="qtext" placeholder="Enter your question">${data.text||''}</textarea><div class="grid">${[0,1,2,3].map((i)=>`<div><label>Option ${String.fromCharCode(65+i)}</label><input class="opt" placeholder="Option ${String.fromCharCode(65+i)}" value="${escapeAttr((data.options||[])[i]||'')}"></div>`).join('')}</div><label>Correct option</label><select class="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select><div class="actions"><button type="button" class="danger remove">Remove question</button></div>`;div.querySelector('.correct').value=String(data.answer??0);div.querySelector('.remove').onclick=()=>{div.remove();renumberBuilder()};$('questionBuilder').append(div);renumberBuilder()}
+function escapeAttr(s){return String(s).replace(/[&"<]/g,c=>({'&':'&amp;','"':'&quot;','<':'&lt;'}[c]))}
+function renumberBuilder(){document.querySelectorAll('#questionBuilder .question h3').forEach((h,i)=>h.textContent='Question '+(i+1))}
+$('addQuestion').onclick=()=>addBuilderQuestion();
+$('saveQuiz').onclick=()=>{let title=$('quizTitle').value.trim(),duration=Number($('duration').value),nodes=[...document.querySelectorAll('#questionBuilder .question')];if(!title||!nodes.length||!Number.isInteger(duration)||duration<1){$('createMsg').textContent='Enter a title, valid duration and at least one question.';$('createMsg').className='notice error';return}let questions=[];for(let el of nodes){let text=el.querySelector('.qtext').value.trim(),options=[...el.querySelectorAll('.opt')].map(x=>x.value.trim()),answer=Number(el.querySelector('.correct').value);if(!text||options.some(x=>!x)){ $('createMsg').textContent='Complete every question and all four options.';$('createMsg').className='notice error';return}questions.push({text,options,answer})}state.quizzes.push({id:Date.now(),title,duration,instructions:$('instructions').value,questions});persist();$('createMsg').textContent='Quiz saved successfully!';$('createMsg').className='notice';$('quizTitle').value='';$('questionBuilder').innerHTML='';builderCount=0;addBuilderQuestion();renderDashboard()};
+function renderDashboard(){$('quizCount').textContent=state.quizzes.length;$('questionCount').textContent=state.quizzes.reduce((a,q)=>a+q.questions.length,0);$('attemptCount').textContent=state.attempts.length;$('quizList').innerHTML=state.quizzes.length?state.quizzes.map(q=>`<div class="question"><b>${escapeAttr(q.title)}</b><p class="muted">${q.questions.length} questions • ${q.duration} minutes</p></div>`).join(''):'<p class="muted">No quizzes created. Go to Create quiz to add one.</p>'}
+function renderExamSelect(){$('examSelect').innerHTML=state.quizzes.map(q=>`<option value="${q.id}">${escapeAttr(q.title)}</option>`).join('');$('beginExam').disabled=!state.quizzes.length}
+$('beginExam').onclick=()=>{let quiz=state.quizzes.find(q=>q.id===Number($('examSelect').value)),name=$('studentName').value.trim();if(!quiz||!name){alert('Select a quiz and enter your name.');return}current={quiz,name,answers:{}};$('examStart').classList.add('hidden');$('examResult').classList.add('hidden');$('examPaper').classList.remove('hidden');$('examTitle').textContent=quiz.title;$('examInstructions').textContent=quiz.instructions;$('examQuestions').innerHTML=quiz.questions.map((q,i)=>`<div class="question"><h3>${i+1}. ${escapeAttr(q.text)}</h3>${q.options.map((o,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}"><span>${String.fromCharCode(65+j)}. ${escapeAttr(o)}</span></label>`).join('')}</div>`).join('');seconds=quiz.duration*60;updateTimer();timerId=setInterval(()=>{seconds--;updateTimer();if(seconds<=0)submitExam(true)},1000)};
+function updateTimer(){$('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
+$('submitExam').onclick=()=>{if(confirm('Submit your examination now?'))submitExam(false)};
+function submitExam(auto){if(!current)return;clearInterval(timerId);let correct=0,answered=0;current.quiz.questions.forEach((q,i)=>{let selected=document.querySelector(`input[name="q${i}"]:checked`);if(selected){answered++;if(Number(selected.value)===q.answer)correct++}});let total=current.quiz.questions.length,pct=Math.round(correct/total*100);state.attempts.unshift({student:current.name,quiz:current.quiz.title,score:correct,total,pct,date:new Date().toLocaleString()});persist();$('examPaper').classList.add('hidden');$('examResult').classList.remove('hidden');$('scoreText').textContent=correct+' / '+total;$('scoreDetail').textContent=`${pct}% • ${answered} answered • ${total-answered} unanswered${auto?' • Time expired':''}`;renderDashboard()}
+function resetExam(){clearInterval(timerId);current=null;$('examResult').classList.add('hidden');$('examStart').classList.remove('hidden');showTab('exam')}
+function renderResults(){$('resultRows').innerHTML=state.attempts.map(a=>`<tr><td>${escapeAttr(a.student)}</td><td>${escapeAttr(a.quiz)}</td><td>${a.score}/${a.total}</td><td>${a.pct}%</td><td>${escapeAttr(a.date)}</td></tr>`).join('');$('noResults').style.display=state.attempts.length?'none':'block'}
+addBuilderQuestion();renderDashboard();
+</script></body></html>
